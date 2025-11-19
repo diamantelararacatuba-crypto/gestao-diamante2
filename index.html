@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão Interna - DIAMANTE LAR LTDA</title>
+    <style>
+        /* Estilos mantidos para brevidade */
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+        header { text-align: center; margin-bottom: 20px; }
+        nav { text-align: center; margin-bottom: 30px; }
+        nav button { font-size: 16px; padding: 10px 15px; margin: 0 10px; cursor: pointer; }
+        .secao { display: none; padding: 20px; background: #fff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        form label { font-weight: bold; }
+        form input, form select, form textarea { width: 100%; padding: 8px; box-sizing: border-box; }
+        .full-width { grid-column: 1 / -1; }
+        #opcoes-parcelado { display: none; }
+        
+        /* Estilos do Dashboard */
+        #resumo-financeiro { display: flex; justify-content: space-around; margin-bottom: 20px; text-align: center; }
+        .resumo-card { padding: 15px; border-radius: 8px; background: #f9f9f9; border: 1px solid #ddd; width: 30%; }
+        .resumo-card h3 { margin: 0 0 10px 0; }
+        .resumo-card p { margin: 0; font-size: 20px; font-weight: bold; }
+        
+        #filtros-dashboard { display: flex; gap: 20px; margin-bottom: 20px; }
+        #filtros-dashboard div { flex: 1; }
+        
+        /* Removido #vencimentos-hoje e substituído pela nova estrutura */
+        .venda-item { border-bottom: 1px solid #eee; padding: 8px 0; }
+        #todas-as-vendas table { width: 100%; border-collapse: collapse; }
+        #todas-as-vendas th, #todas-as-vendas td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        #todas-as-vendas th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>💎 Sistema de Gestão Interna</h1>
+        <h2>DIAMANTE LAR LTDA - CNPJ: 11.759.405/0001-24</h2>
+    </header>
+
+    <nav>
+        <button onclick="mostrarSecao('dashboard')">Dashboard</button>
+        <button onclick="mostrarSecao('clientes')">Cadastro de Clientes</button>
+        <button onclick="mostrarSecao('vendas')">Cadastro de Vendas</button>
+        <button onclick="mostrarSecao('vendedores')">Cadastro de Vendedores</button>
+        <button onclick="mostrarSecao('pagamentos')">Registrar Pagamento</button>
+    </nav>
+
+    <main>
+        <div id="dashboard" class="secao" style="display: block;">
+            
+            <div id="resumo-financeiro">
+                <div class="resumo-card" style="border-color: #4285F4;">
+                    <h3>Total Vendido</h3>
+                    <p id="total-vendido">R$ 0,00</p>
+                </div>
+                <div class="resumo-card" style="border-color: #34A853;">
+                    <h3>Total Pago</h3>
+                    <p id="total-pago">R$ 0,00</p>
+                </div>
+                <div class="resumo-card" style="border-color: #EA4335;">
+                    <h3>Saldo Devedor</h3>
+                    <p id="total-a-receber">R$ 0,00</p>
+                </div>
+            </div>
+
+            <div id="filtros-dashboard">
+                <div>
+                    <label for="filtro-cliente-dashboard" style="font-weight: bold;">Filtrar por Cliente:</label>
+                    <select id="filtro-cliente-dashboard" onchange="renderizarDashboard()">
+                        <option value="todos">Todos os Clientes</option>
+                        </select>
+                </div>
+                <div>
+                    <label for="filtro-cidade-dashboard" style="font-weight: bold;">Filtrar por Cidade:</label>
+                    <select id="filtro-cidade-dashboard" onchange="renderizarDashboard()">
+                        <option value="todas">Todas as Cidades</option>
+                        </select>
+                </div>
+            </div>
+            <p style="font-size: 12px; margin-top: -15px;"><i>Nota: O filtro de Cliente tem prioridade sobre o de Cidade.</i></p>
+
+            <div class="card bg-warning">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; padding: 10px;">
+                    <h3 id="header-vencimentos">📅 Vencimentos</h3>
+                    <input type="date" id="filtro-vencimento" class="filtro-input">
+                </div>
+                <div class="card-body" id="vencimentos-resultados" style="padding: 10px;">
+                    Carregando...
+                </div>
+            </div>
+            
+            <br>
+            
+            <div class="card">
+                <div class="card-header" style="padding: 10px;">
+                    <h3>Histórico Geral de Vendas</h3>
+                </div>
+                <div class="card-body" id="todas-as-vendas" style="padding: 10px;">
+                    Carregando...
+                </div>
+            </div>
+
+        </div>
+
+        <div id="clientes" class="secao"></div>
+        <div id="vendas" class="secao"></div>
+        <div id="vendedores" class="secao"></div>
+        <div id="pagamentos" class="secao"></div>
+
+        <!-- MODAL DE DETALHES DO CLIENTE -->
+<div id="modal-cliente" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999;">
+  <div style="background:#fff; padding:20px; max-width:500px; margin:100px auto; border-radius:8px; position:relative;">
+    <span onclick="fecharModalCliente()" style="position:absolute; top:10px; right:15px; cursor:pointer; font-size:20px;">&times;</span>
+    <h3>📋 Detalhes do Cliente</h3>
+    <div id="conteudo-modal-cliente"></div>
+  </div>
+</div>
+
+    </main>
+
+    <script>
+
+        function mostrarDetalhesCliente(nomeCliente) {
+    const cliente = DADOS_CLIENTES.find(c => c.nome === nomeCliente);
+    if (!cliente) return alert("Cliente não encontrado.");
+
+    const html = `
+        <p><strong>Nome:</strong> ${cliente.nome}</p>
+        <p><strong>Cidade:</strong> ${cliente.cidade}</p>
+    `;
+    document.getElementById('conteudo-modal-cliente').innerHTML = html;
+    document.getElementById('modal-cliente').style.display = 'block';
+}
+
+function fecharModalCliente() {
+    document.getElementById('modal-cliente').style.display = 'none';
+}
+
+async function excluirVenda(index) {
+    if (!confirm("Tem certeza que deseja excluir esta venda?")) return;
+
+    try {
+        await fetch(URL_DO_SEU_SERVIDOR_GOOGLE, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'excluirVenda', index }),
+            headers: { 'Content-Type': 'application/json' }
+        });
+        alert("Venda excluída com sucesso!");
+        carregarDadosIniciais();
+    } catch (err) {
+        console.error("Erro ao excluir:", err);
+        alert("Erro ao excluir venda.");
+    }
+}
+
+        // !!! IMPORTANTE !!! Cole seu link aqui
+        const URL_DO_SEU_SERVIDOR_GOOGLE = "https://script.google.com/macros/s/AKfycbzOusZj1XFy8kSv2gmJItStfe5Gi6ruNKx7VEotI56IilaBeGSihmBuyHvQM8g6y2JM2w/exec";
+
+        // --- Variáveis Globais para guardar os dados ---
+        let DADOS_VENDAS = [];
+        let DADOS_CLIENTES = []; // [{nome, cidade}, ...]
+        let DADOS_PAGAMENTOS = [];
+        let DADOS_VENDEDORES = [];
+        
+        // --- FUNÇÕES AUXILIARES ---
+
+        // FUNÇÃO AUXILIAR: Limpa e converte strings de valor para número
+        function limparEConverterParaNumero(valor) {
+            if (typeof valor !== 'string') {
+                return 0;
+            }
+            let limpo = valor.replace('R$', '').trim().replace(/\./g, '').replace(',', '.');
+            return parseFloat(limpo) || 0; 
+        }
+
+        // FUNÇÃO AUXILIAR: Pular campo com Enter
+        function pularCampoComEnter(event) { 
+            if (event.key === 'Enter' && event.target.tagName !== 'TEXTAREA') { 
+                event.preventDefault(); 
+                const form = event.target.form; 
+                const elements = Array.from(form.elements).filter(el => el.offsetParent !== null && !el.disabled && !el.readOnly && el.type !== 'hidden'); 
+                const currentIndex = elements.indexOf(event.target); 
+                const nextElement = elements[currentIndex + 1]; 
+                if (nextElement) { 
+                    nextElement.focus(); 
+                } else { 
+                    form.querySelector('button[type="submit"]')?.focus(); 
+                } 
+            } 
+        }
+
+        // --- 1. FUNÇÃO PRINCIPAL: Carrega tudo ao iniciar ---
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. PRIMEIRA COISA: Criar os formulários no DOM
+            criarSecoesDeFormularios();
+            
+            // 2. Ligar os Listeners de Evento (AGORA OS ELEMENTOS EXISTEM)
+            ligarListenersDeFormularios();
+            
+            // 3. Configurações iniciais de data e carregamento
+            document.getElementById('venda-data').valueAsDate = new Date();
+            document.getElementById('pag-data').valueAsDate = new Date();
+            document.getElementById('filtro-vencimento').addEventListener('change', renderizarDashboard);
+            
+            carregarDadosIniciais();
+        });
+
+        // --- NOVA FUNÇÃO: Cria o conteúdo HTML das seções de formulário ---
+        function criarSecoesDeFormularios() {
+            document.getElementById('clientes').innerHTML = `<h2>Cadastro de Clientes</h2><form id="form-cliente"><div class="full-width"><label>Nome Completo:</label><input type="text" name="nome" required onblur="formatarNome(this)"></div><div><label>RG:</label><input type="text" name="rg" oninput="mascaraRG(this)" maxlength="12"></div><div><label>CPF:</label><input type="text" name="cpf" oninput="mascaraCPF(this)" maxlength="14"></div><div><label>Telefone:</label><input type="tel" name="telefone"></div><div><label>CEP:</label><input type="text" name="cep" onblur="buscarCep(this.value, 'cliente')"></div><div><label>Rua:</label><input type="text" id="cliente-rua" name="rua" readonly style="background: #eee;"></div><div><label>Bairro:</label><input type="text" id="cliente-bairro" name="bairro" readonly style="background: #eee;"></div><div><label>Cidade:</label><input type="text" id="cliente-cidade" name="cidade" readonly style="background: #eee;"></div><div><label>Número:</label><input type="text" id="cliente-numero" name="numero"></div><button type="submit" class="full-width">Salvar Cliente</button></form>`;
+            document.getElementById('vendas').innerHTML = `<h2>Registro de Nova Venda</h2><form id="form-venda"><div><label for="venda-data">Data da Compra:</label><input type="date" id="venda-data" name="dataCompra" required></div><div><label for="venda-cliente">Cliente (A-Z):</label><select id="venda-cliente" name="cliente" required><option value="">Carregando...</option></select></div><div class="full-width"><label for="venda-vendedor">Vendedor:</label><select id="venda-vendedor" name="vendedor" required><option value="">Carregando...</option></select></div><div class="full-width"><label for="venda-descricao">Descrição do Produto/Serviço:</label><textarea id="venda-descricao" name="descricao" rows="3"></textarea></div><div><label for="venda-valor">Valor Total (R$):</label><input type="number" id="venda-valor" name="valorTotal" step="0.01" required></div><fieldset><legend>Forma de Pagamento</legend><input type="radio" id="pag-avista" name="formaPagamento" value="avista" onclick="toggleParcelado(false)" checked><label for="pag-avista">À Vista</label><input type="radio" id="pag-parcelado" name="formaPagamento" value="parcelado" onclick="toggleParcelado(true)"><label for="pag-parcelado">Parcelado</label></fieldset><div id="opcoes-parcelado" class="full-width" style="display: none;"><label for="tipo-entrada">Entrada:</label><select id="tipo-entrada" onchange="toggleEntrada(this.value)"><option value="sem">Sem Entrada</option><option value="com">Com Entrada</option></select><div id="campo-valor-entrada" style="display: none; margin-top: 10px;"><label for="venda-entrada">Valor da Entrada (R$):</label><input type="number" id="venda-entrada" name="valorEntrada" step="0.01"></div><div style="margin-top: 10px;"><label for="venda-vencimento">Data de Vencimento (Próxima):</label><input type="date" id="venda-vencimento" name="dataVencimento"></div></div><button type="submit" class="full-width">Registrar Venda</button></form>`;
+            document.getElementById('vendedores').innerHTML = `<h2>Cadastro de Vendedores</h2><form id="form-vendedor"><div class="full-width"><label>Nome Completo:</label><input type="text" name="nome" required onblur="formatarNome(this)"></div><div><label>RG:</label><input type="text" name="rg" oninput="mascaraRG(this)" maxlength="12"></div><div><label>CPF:</label><input type="text" name="cpf" oninput="mascaraCPF(this)" maxlength="14"></div><div><label>Telefone:</label><input type="tel" name="telefone"></div><div><label>CEP:</label><input type="text" name="cep" onblur="buscarCep(this.value, 'vend')"></div><div><label>Rua:</label><input type="text" id="vend-rua" name="rua" readonly style="background: #eee;"></div><div><label>Bairro:</label><input type="text" id="vend-bairro" name="bairro" readonly style="background: #eee;"></div><div><label>Cidade:</label><input type="text" id="vend-cidade" name="cidade" readonly style="background: #eee;"></div><div><label>Número:</label><input type="text" id="vend-numero" name="numero"></div><button type="submit" class="full-width">Salvar Vendedor</button></form>`;
+            document.getElementById('pagamentos').innerHTML = `<h2>Registrar Pagamento</h2><form id="form-pagamento"><div><label for="pag-data">Data do Pagamento:</label><input type="date" id="pag-data" name="dataPgto" required></div><div><label for="pag-cliente">Cliente:</label><select id="pag-cliente" name="cliente" required><option value="">Carregando...</option></select></div><div><label for="pag-vendedor">Vendedor:</label><select id="pag-vendedor" name="vendedor" required><option value="">Carregando...</option></select></div><div><label for="pag-valor">Valor Pago (R$):</label><input type="number" id="pag-valor" name="valorPago" step="0.01" required></div><div class="full-width"><label for="pag-ref">Referência (Ex: "Venda do Sofá")</label><input type="text" id="pag-ref" name="referencia"></div><button type="submit" class="full-width">Salvar Pagamento</button></form>`;
+        }
+        
+        // --- NOVA FUNÇÃO: Anexa todos os Listeners de Formulário ---
+        function ligarListenersDeFormularios() {
+            document.getElementById('form-cliente').addEventListener('submit', function(e) { handleSave(e, 'salvarCliente', 'Salvar Cliente'); });
+            document.getElementById('form-vendedor').addEventListener('submit', function(e) { handleSave(e, 'salvarVendedor', 'Salvar Vendedor'); });
+            document.getElementById('form-venda').addEventListener('submit', function(e) { handleSave(e, 'salvarVenda', 'Registrar Venda'); });
+            document.getElementById('form-pagamento').addEventListener('submit', function(e) { handleSave(e, 'salvarPagamento', 'Salvar Pagamento'); });
+            
+            document.getElementById('form-cliente').addEventListener('keydown', pularCampoComEnter);
+            document.getElementById('form-venda').addEventListener('keydown', pularCampoComEnter);
+            document.getElementById('form-vendedor').addEventListener('keydown', pularCampoComEnter);
+            document.getElementById('form-pagamento').addEventListener('keydown', pularCampoComEnter);
+        }
+        
+        // --- 2. Função: Carregar Dados Iniciais (O RECARREGADOR) ---
+        function carregarDadosIniciais() {
+            console.log("Recarregando dados do Google Sheets...");
+            document.getElementById('total-vendido').textContent = "Carregando...";
+            document.getElementById('total-pago').textContent = "Carregando...";
+            document.getElementById('total-a-receber').textContent = "Carregando...";
+
+            fetch(URL_DO_SEU_SERVIDOR_GOOGLE)
+                .then(res => res.json())
+                .then(data => {
+                    console.log("Dados recebidos:", data);
+                    
+                    DADOS_VENDAS = data.vendas || [];
+                    DADOS_CLIENTES = data.clientes || [];
+                    DADOS_PAGAMENTOS = data.pagamentos || [];
+                    DADOS_VENDEDORES = data.vendedores || [];
+                    
+                    renderizarDashboard(); 
+                    preencherListasFormularios();
+                    preencherFiltrosDashboard();
+                })
+                .catch(err => {
+                    console.error("Erro ao carregar dados:", err);
+                    alert("Erro ao carregar dados da planilha.");
+                });
+        }
+
+        // --- 3. Função: Preencher Listas dos Formulários (Venda e Pgto) ---
+        function preencherListasFormularios() {
+            const selectClienteFormVenda = document.getElementById('venda-cliente');
+            const selectClienteFormPag = document.getElementById('pag-cliente');
+            const selectVendFormVenda = document.getElementById('venda-vendedor');
+            const selectVendFormPag = document.getElementById('pag-vendedor');
+            
+            const nomesClientes = DADOS_CLIENTES.map(c => c.nome).sort();
+            
+            selectClienteFormVenda.innerHTML = '<option value="">Selecione o Cliente...</option>';
+            selectClienteFormPag.innerHTML = '<option value="">Selecione o Cliente...</option>';
+            selectVendFormVenda.innerHTML = '<option value="">Selecione o Vendedor...</option>';
+            selectVendFormPag.innerHTML = '<option value="">Selecione o Vendedor...</option>';
+
+            nomesClientes.forEach(nome => {
+                const option = `<option value="${nome}">${nome}</option>`;
+                selectClienteFormVenda.innerHTML += option;
+                selectClienteFormPag.innerHTML += option;
+            });
+            
+            DADOS_VENDEDORES.forEach(nome => {
+                const option = `<option value="${nome}">${nome}</option>`;
+                selectVendFormVenda.innerHTML += option;
+                selectVendFormPag.innerHTML += option;
+            });
+        }
+
+        // --- 4. FUNÇÃO ATUALIZADA: Preencher Filtros do Dashboard ---
+        function preencherFiltrosDashboard() {
+            const selectFiltroCidade = document.getElementById('filtro-cidade-dashboard');
+            const selectFiltroCliente = document.getElementById('filtro-cliente-dashboard');
+            
+            selectFiltroCidade.options.length = 1; 
+            selectFiltroCliente.options.length = 1; 
+            
+            const cidades = DADOS_CLIENTES.map(c => c.cidade);
+            const cidadesUnicas = [...new Set(cidades)].filter(Boolean).sort();
+            cidadesUnicas.forEach(cidade => {
+                selectFiltroCidade.innerHTML += `<option value="${cidade}">${cidade}</option>`;
+            });
+            
+            const nomesClientes = DADOS_CLIENTES.map(c => c.nome).sort();
+            nomesClientes.forEach(nome => {
+                selectFiltroCliente.innerHTML += `<option value="${nome}">${nome}</option>`;
+            });
+        }
+
+        // --- 5. FUNÇÃO ATUALIZADA: Renderizar o Dashboard (com Filtro de Data) ---
+        function renderizarDashboard() {
+            const divVencimentos = document.getElementById('vencimentos-resultados');
+            const headerVencimentos = document.getElementById('header-vencimentos');
+            const inputVencimento = document.getElementById('filtro-vencimento');
+            const divTodasAsVendas = document.getElementById('todas-as-vendas'); // Novo ID para a tabela de histórico
+
+            const dataFiltroVencimento = inputVencimento.value; 
+
+            // --- Lógica de Filtro Principal (Cliente/Cidade) ---
+            const clienteSelecionado = document.getElementById('filtro-cliente-dashboard').value;
+            const cidadeSelecionada = document.getElementById('filtro-cidade-dashboard').value;
+            
+            let vendasFiltradas = DADOS_VENDAS;
+            let pagamentosFiltrados = DADOS_PAGAMENTOS;
+
+            if (clienteSelecionado !== 'todos') {
+                vendasFiltradas = DADOS_VENDAS.filter(venda => venda[1] === clienteSelecionado);
+                pagamentosFiltrados = DADOS_PAGAMENTOS.filter(pag => pag[1] === clienteSelecionado);
+                document.getElementById('filtro-cidade-dashboard').value = 'todas';
+            } else if (cidadeSelecionada !== 'todas') {
+                const clientesDaCidade = DADOS_CLIENTES
+                    .filter(c => c.cidade === cidadeSelecionada)
+                    .map(c => c.nome);
+                
+                vendasFiltradas = DADOS_VENDAS.filter(venda => clientesDaCidade.includes(venda[1]));
+                pagamentosFiltrados = DADOS_PAGAMENTOS.filter(pag => clientesDaCidade.includes(pag[1]));
+            }
+            // --- Fim da Lógica de Filtro Principal ---
+
+
+            // --- Parte 1: Calcular Resumo Financeiro ---
+            const totalVendido = vendasFiltradas.reduce((soma, venda) => {
+                return soma + limparEConverterParaNumero(venda[4]); 
+            }, 0);
+            
+            const totalPago = pagamentosFiltrados.reduce((soma, pag) => {
+                return soma + limparEConverterParaNumero(pag[3]);
+            }, 0);
+            
+            const saldoDevedor = totalVendido - totalPago;
+
+            document.getElementById('total-vendido').textContent = totalVendido.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            document.getElementById('total-pago').textContent = totalPago.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            document.getElementById('total-a-receber').textContent = saldoDevedor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+
+            // --- Parte 2: Vencimentos na Data Selecionada ---
+            let dataBuscaFormatada = "";
+            
+            if (dataFiltroVencimento) {
+                const [ano, mes, dia] = dataFiltroVencimento.split('-');
+                dataBuscaFormatada = `${dia}/${mes}/${ano}`;
+                headerVencimentos.textContent = `📅 Vencimentos para ${dataBuscaFormatada}`;
+            } else {
+                dataBuscaFormatada = new Date().toLocaleDateString('pt-BR');
+                headerVencimentos.textContent = `📅 Vencimentos para Hoje (${dataBuscaFormatada})`;
+            }
+            
+            const vencimentosFiltrados = vendasFiltradas.filter(venda => venda[7] === dataBuscaFormatada);
+            
+            if (vencimentosFiltrados.length === 0) {
+                divVencimentos.innerHTML = `<p>Nenhuma venda vence na data ${dataBuscaFormatada} (para este filtro).</p>`;
+            } else {
+                divVencimentos.innerHTML = ""; 
+                vencimentosFiltrados.forEach(venda => {
+                    divVencimentos.innerHTML += `<div class="venda-item"><strong>Cliente:</strong> ${venda[1]} | <strong>Vendedor:</strong> ${venda[2]}<br><strong>Valor:</strong> R$ ${venda[4]} | <strong>Descrição:</strong> ${venda[3]}</div>`;
+                });
+            }
+
+            // --- Parte 3: Histórico Geral ---
+            if (vendasFiltradas.length === 0) {
+                divTodasAsVendas.innerHTML = "<p>Nenhuma venda encontrada (para este filtro).</p>";
+            } else {
+              let tabelaHTML = `<table><thead><tr><th>Data Compra</th><th>Cliente</th><th>Vendedor</th><th>Valor Total</th><th>Pagamento</th><th>Vencimento</th><th>Ações</th></tr></thead><tbody>`;
+const vendasRecentesPrimeiro = [...vendasFiltradas].reverse();
+vendasRecentesPrimeiro.forEach(venda => {
+    tabelaHTML += `<tr>
+        <td>${venda[0]}</td>
+        <td><a href="#" onclick="mostrarDetalhesCliente('${venda[1]}')">${venda[1]}</a></td>
+        <td>${venda[2]}</td>
+        <td>R$ ${venda[4]}</td>
+        <td>${venda[5]}</td>
+        <td>${venda[7] || 'À Vista'}</td>
+        <td><button onclick="excluirVenda('${venda[0]}', '${venda[1]}', '${venda[4]}')" style="color:red; font-weight:bold;">🗑️</button></td>
+    </tr>`;
+});
+tabelaHTML += `</tbody></table>`;
+divTodasAsVendas.innerHTML = tabelaHTML;
+            }
+        }
+
+        // --- 6. FUNÇÃO ATUALIZADA: Salvar (Cliente, Vendedor, Venda, Pagamento) ---
+        // A LIGAREM dos Listeners está na função 'ligarListenersDeFormularios'
+        async function handleSave(event, action, buttonText) {
+            event.preventDefault();
+            const form = event.target;
+            const botao = form.querySelector('button[type="submit"]');
+            botao.textContent = 'Salvando...';
+            
+            const formData = new FormData(form);
+            const dados = Object.fromEntries(formData.entries());
+            dados.action = action; 
+
+            if (dados.dataCompra) dados.dataCompra = new Date(dados.dataCompra).toLocaleDateString('pt-BR');
+            if (dados.dataVencimento) dados.dataVencimento = new Date(dados.dataVencimento).toLocaleDateString('pt-BR');
+            if (dados.dataPgto) dados.dataPgto = new Date(dados.dataPgto).toLocaleDateString('pt-BR');
+            
+            try {
+                // Modo 'no-cors' deve ser usado apenas para requisições GET.
+                // Para POST, o Google Sheets exige uma resposta válida.
+                await fetch(URL_DO_SEU_SERVIDOR_GOOGLE, { 
+                    method: 'POST', 
+                    body: JSON.stringify(dados),
+                    headers: { 'Content-Type': 'application/json' } // Adicionando header para JSON
+                });
+                alert('Sucesso! Registro salvo.');
+                form.reset();
+                
+                if (action === 'salvarVenda') document.getElementById('venda-data').valueAsDate = new Date();
+                if (action === 'salvarPagamento') document.getElementById('pag-data').valueAsDate = new Date();
+                
+                carregarDadosIniciais();
+
+            } catch (error) { 
+                console.error("Erro ao salvar:", error);
+                alert('Ocorreu um erro ao salvar. Verifique o console.'); 
+            }
+            botao.textContent = buttonText;
+        }
+
+        // --- 7. Funções Auxiliares (Navegação, CEP, Máscaras) ---
+        function mostrarSecao(idSecao) { document.querySelectorAll('.secao').forEach(s => { s.style.display = 'none'; }); document.getElementById(idSecao).style.display = 'block'; }
+        function toggleParcelado(mostrar) { document.getElementById('opcoes-parcelado').style.display = mostrar ? 'block' : 'none'; }
+        function toggleEntrada(tipo) { document.getElementById('campo-valor-entrada').style.display = (tipo === 'com') ? 'block' : 'none'; }
+        async function buscarCep(cep, prefixo) { if (cep.length < 8) return; cep = cep.replace(/\D/g, ''); try { const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`); const data = await res.json(); if (data.erro) { alert('CEP não encontrado!'); return; } document.getElementById(`${prefixo}-rua`).value = data.logouro; document.getElementById(`${prefixo}-bairro`).value = data.bairro; document.getElementById(`${prefixo}-cidade`).value = data.localidade; document.getElementById(`${prefixo}-numero`).focus(); } catch (error) { console.error('Erro ao buscar CEP:', error); } }
+        function formatarNome(input) { let v = input.value.toLowerCase(); input.value = v.replace(/\b(\w)/g, s => s.toUpperCase()); }
+        function mascaraCPF(input) { let v = input.value.replace(/\D/g, ''); v = v.replace(/(\d{3})(\d)/, '$1.$2'); v = v.replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3'); v = v.replace(/(\d{3})\.(\d{3})\.(\d{3})(\d{1,2})$/, '$1.$2.$3-$4'); input.value = v; }
+        function mascaraRG(input) { let v = input.value.replace(/[^\dX]/gi, ''); v = v.replace(/(\d{2})(\d)/, '$1.$2'); v = v.replace(/(\d{2})\.(\d{3})(\d)/, '$1.$2.$3'); v.replace(/(\d{2})\.(\d{3})\.(\d{3})([\dX])$/, '$1.$2.$3-$4'); input.value = v; }
+
+        function mostrarDetalhesCliente(nomeCliente) {
+    const cliente = DADOS_CLIENTES.find(c => c.nome === nomeCliente);
+    if (!cliente) return alert("Cliente não encontrado.");
+
+    const compras = DADOS_VENDAS.filter(v => v[1] === nomeCliente);
+    const vencimentosFuturos = compras.filter(v => {
+        const venc = v[7];
+        if (!venc) return false;
+        const partes = venc.split('/');
+        const dataVenc = new Date(`${partes[2]}-${partes[1]}-${partes[0]}`);
+        return dataVenc >= new Date();
+    });
+
+    let html = `
+        <p><strong>Nome:</strong> ${cliente.nome}</p>
+        <p><strong>RG:</strong> ${cliente.rg || '-'}</p>
+        <p><strong>CPF:</strong> ${cliente.cpf || '-'}</p>
+        <p><strong>Telefone:</strong> ${cliente.telefone || '-'}</p>
+        <p><strong>Endereço:</strong> ${cliente.rua || '-'}, ${cliente.numero || '-'} - ${cliente.bairro || '-'}, ${cliente.cidade || '-'} (${cliente.cep || '-'})</p>
+        <hr>
+        <h4>🛒 Compras Realizadas</h4>
+        ${compras.length === 0 ? '<p>Nenhuma compra registrada.</p>' : '<ul>' + compras.map(v => `<li>${v[0]} - R$ ${v[4]} (${v[3]})</li>`).join('') + '</ul>'}
+        <hr>
+        <h4>📅 Vencimentos Futuros</h4>
+        ${vencimentosFuturos.length === 0 ? '<p>Nenhum vencimento futuro.</p>' : '<ul>' + vencimentosFuturos.map(v => `<li>${v[7]} - R$ ${v[4]} (${v[3]})</li>`).join('') + '</ul>'}
+    `;
+
+    document.getElementById('conteudo-modal-cliente').innerHTML = html;
+    document.getElementById('modal-cliente').style.display = 'block';
+}
+
+function fecharModalCliente() {
+    document.getElementById('modal-cliente').style.display = 'none';
+}
+
+async function excluirVenda(dataCompra, cliente, valorTotal) {
+    if (!confirm(`Deseja excluir a venda de ${cliente} em ${dataCompra}?`)) return;
+
+    const dados = {
+        action: 'excluirVenda',
+        dataCompra,
+        cliente,
+        valorTotal
+    };
+
+    try {
+        const res = await fetch("https://script.google.com/macros/s/AKfycbzOusZj1XFy8kSv2gmJItStfe5Gi6ruNKx7VEotI56IilaBeGSihmBuyHvQM8g6y2JM2w/exec", {
+            method: 'POST',
+            body: JSON.stringify(dados),
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const resposta = await res.json();
+        alert(resposta.mensagem || 'Venda excluída!');
+        carregarDadosIniciais();
+    } catch (err) {
+        console.error("Erro ao excluir:", err);
+        alert("Erro ao excluir venda.");
+    }
+}
+
+    </script>
+</body>
+</html>
